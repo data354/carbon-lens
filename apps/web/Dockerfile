@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.14-alpine AS base
+FROM oven/bun:1.3.14-slim AS base
 
 WORKDIR /app
 
@@ -18,8 +18,6 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # =====================================
 FROM base AS builder
 
-RUN apk add --no-cache openssl
-
 ARG API_URL=http://localhost:8080
 ARG APP_URL=http://localhost:3000
 
@@ -29,6 +27,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_GEO_API_BASE_URL=$API_URL
 ENV NEXT_PUBLIC_BETTER_AUTH_URL=$APP_URL
 ENV NEXT_PUBLIC_APP_URL=$APP_URL
+
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends openssl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json /app/bun.lock /app/bunfig.toml ./
@@ -51,26 +55,29 @@ RUN bun run build
 # =====================================
 # Stage 3: Runner
 # =====================================
-FROM oven/bun:1.3.14-alpine AS runner
-
-WORKDIR /app
+FROM oven/bun:1.3.14-slim AS runner
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
-RUN addgroup \
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+RUN groupadd \
     --system \
-    --gid 10001 \
-    nextjs \
-    && adduser \
+    --gid 10001 nextjs && \
+    useradd \
       --system \
-      --disabled-password \
-      --gecos "" \
       --uid 10001 \
+      --gid nextjs \
+      --shell /usr/sbin/nologin \
       --no-create-home \
-      --shell /sbin/nologin \
       nextjs
 
 COPY --from=builder --chown=nextjs:nextjs /app/apps/web/.next/standalone ./
