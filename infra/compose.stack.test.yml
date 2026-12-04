@@ -26,6 +26,15 @@ services:
     #   context: ../apps/api
     #   dockerfile: Dockerfile
     restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${API_PORT} || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     expose:
       - ${API_PORT}
     env_file:
@@ -48,6 +57,15 @@ services:
       - ../apps/web/.env.development.docker
     environment:
       - NODE_ENV=production
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${WEB_PORT}/api/ping || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     depends_on:
       app-postgres:
         condition: service_healthy
@@ -55,7 +73,7 @@ services:
       - base-net
 
   nginx:
-    image: nginx:1.25-alpine
+    image: nginx:1.31.10-alpine3.24
     restart: unless-stopped
     ports:
       - ${NGINX_PORT}:80

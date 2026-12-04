@@ -1,16 +1,19 @@
 # Use a lightweight Python base image
-FROM python:3.12-slim AS builder
+FROM python:3.12.16-slim AS builder
 
 # Set working directory in the container
 WORKDIR /app
 
 # # Install system dependencies for rasterio and titiler
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
     build-essential \
     gdal-bin \
     libexpat1 \
     libexpat1-dev \
     libgdal-dev \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy only requirements first (to leverage Docker layer caching)
@@ -32,7 +35,7 @@ COPY routers routers
 COPY data data
 
 # Final stage
-FROM python:3.12-slim
+FROM python:3.12.16-slim
 
 ARG UID=10001
 ARG GID=10001
@@ -41,10 +44,13 @@ ARG GID=10001
 WORKDIR /app
 
 # Install runtime dependencies only (without build tools)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
     wget \
     gdal-bin \
     libexpat1 \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root user

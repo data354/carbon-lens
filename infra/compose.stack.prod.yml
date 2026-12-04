@@ -32,25 +32,28 @@ services:
       - base-net
 
   api:
-    image: ghcr.io/data354/carbon-lens-api:latest@sha256:3e984a7bd5083f71457b2512caad7924a2afcbef88040e6f6c25b8ade3feb761
+    image: ghcr.io/data354/carbon-lens-api:0.1.3@sha256:ba3f46b9b058025d769b1a242ebf1cc553049370a8a9312d3b4a599b61a9b9aa
     expose:
       - ${API_PORT}
     environment:
       ENV: production
       DOCS_MODE: disabled
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${API_PORT} || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     deploy:
       replicas: 1
       restart_policy:
         condition: on-failure
       update_config:
         order: start-first
-        parallelism: 1
-        delay: 10s
         failure_action: rollback
-        monitor: 30s
-      rollback_config:
-        order: stop-first
-        parallelism: 1
     logging:
       driver: "json-file"
       options:
@@ -60,7 +63,7 @@ services:
       - base-net
 
   web:
-    image: ghcr.io/data354/carbon-lens-web:0.1.2@sha256:7ace0dc3d4cf0a751835640148023b12b12cb1c3a329e92d154c83db59c9a11c
+    image: ghcr.io/data354/carbon-lens-web:0.1.3@sha256:54891af2baf4ee0ddc1236cb9e688428467dc1dcd61892343e25139461244515
     expose:
       - ${WEB_PORT}
     environment:
@@ -79,22 +82,26 @@ services:
         condition: on-failure
       update_config:
         order: start-first
-        parallelism: 1
-        delay: 10s
         failure_action: rollback
-      rollback_config:
-        order: stop-first
-        parallelism: 1
     logging:
       driver: "json-file"
       options:
         max-size: "50m"
         max-file: "5"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${WEB_PORT}/api/ping || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     networks:
       - base-net
 
   nginx:
-    image: nginx:1.25-alpine
+    image: nginx:1.31.10-alpine3.24
     # Host mode keeps the real client IP (needed for per-IP rate limiting);
     # ingress mode would show the Swarm load balancer IP for every client
     ports:
@@ -123,6 +130,15 @@ services:
       options:
         max-size: "50m"
         max-file: "5"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --tries=1 -qO /dev/null http://127.0.0.1:${NGINX_PORT}/health || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     networks:
       - base-net
 
