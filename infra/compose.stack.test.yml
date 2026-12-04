@@ -26,6 +26,15 @@ services:
     #   context: ../apps/api
     #   dockerfile: Dockerfile
     restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${API_PORT} || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     expose:
       - ${API_PORT}
     env_file:
@@ -52,7 +61,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "wget -q --tries=1 -O /dev/null http://localhost:3000/api/ping || exit 1",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${WEB_PORT}/api/ping || exit 1",
         ]
       interval: 30s
       timeout: 10s

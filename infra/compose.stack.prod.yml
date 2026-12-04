@@ -32,12 +32,21 @@ services:
       - base-net
 
   api:
-    image: ghcr.io/data354/carbon-lens-api:latest@sha256:3e984a7bd5083f71457b2512caad7924a2afcbef88040e6f6c25b8ade3feb761
+    image: ghcr.io/data354/carbon-lens-api:0.1.3@sha256:f1f9cef70759f5c637eb809920567afd5618aa030e358cd0b83f918b21f3a7c6
     expose:
       - ${API_PORT}
     environment:
       ENV: production
       DOCS_MODE: disabled
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${API_PORT} || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     deploy:
       replicas: 1
       restart_policy:
@@ -60,7 +69,7 @@ services:
       - base-net
 
   web:
-    image: ghcr.io/data354/carbon-lens-web:0.1.2@sha256:7ace0dc3d4cf0a751835640148023b12b12cb1c3a329e92d154c83db59c9a11c
+    image: ghcr.io/data354/carbon-lens-web:0.1.3@sha256:54891af2baf4ee0ddc1236cb9e688428467dc1dcd61892343e25139461244515
     expose:
       - ${WEB_PORT}
     environment:
@@ -94,7 +103,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "wget -q --tries=1 -O /dev/null http://localhost:3000/api/ping || exit 1",
+          "wget -q --tries=1 -O /dev/null http://127.0.0.1:${WEB_PORT}/api/ping || exit 1",
         ]
       interval: 30s
       timeout: 10s
