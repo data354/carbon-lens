@@ -53,13 +53,7 @@ services:
         condition: on-failure
       update_config:
         order: start-first
-        parallelism: 1
-        delay: 10s
         failure_action: rollback
-        monitor: 30s
-      rollback_config:
-        order: stop-first
-        parallelism: 1
     logging:
       driver: "json-file"
       options:
@@ -88,12 +82,7 @@ services:
         condition: on-failure
       update_config:
         order: start-first
-        parallelism: 1
-        delay: 10s
         failure_action: rollback
-      rollback_config:
-        order: stop-first
-        parallelism: 1
     logging:
       driver: "json-file"
       options:
