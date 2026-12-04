@@ -130,6 +130,15 @@ services:
       options:
         max-size: "50m"
         max-file: "5"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --tries=1 -qO /dev/null http://127.0.0.1:${NGINX_PORT}/health || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     networks:
       - base-net
 
