@@ -64,7 +64,7 @@ services:
       - base-net
 
   nginx:
-    image: nginx:1.25-alpine
+    image: nginx:1.31.10-alpine3.24
     restart: unless-stopped
     ports:
       - ${NGINX_PORT}:80
